@@ -1,0 +1,49 @@
+{
+  "geode": "6.1.0",
+  "gd": {
+    "win": "2.2091",
+    "mac": "2.2091",
+    "android": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "ditebyou.aml-to-cml",
+  "name": "AML to CML Converter",
+  "version": "v0.1.0",
+  "developer": "ditebyou",
+  "description": "Convert AmelliaBot (.aml) macros to xdBot (.cml / .gdr.json) right in Geometry Dash. Drop .aml files into the mod save folder, open the converter from the main menu, press Convert.",
+  "tags": ["utility", "offline"],
+  "settings": {
+    "frame-offset": {
+      "type": "int",
+      "name": "Frame offset",
+      "description": "Frames added to every input. +1 matches xdBot recording.",
+      "default": 1,
+      "min": -100,
+      "max": 100
+    },
+    "clean-releases": {
+      "type": "bool",
+      "name": "Clean orphan releases",
+      "description": "Remove release events for buttons that were never pressed (restart / end of recording).",
+      "default": true
+    },
+    "author": {
+      "type": "string",
+      "name": "Macro author",
+      "description": "Written into converted .cml / .gdr.json files.",
+      "default": ""
+    },
+    "output-cml": {
+      "type": "bool",
+      "name": "Output .cml",
+      "description": "Write xdBot .cml files.",
+      "default": true
+    },
+    "output-gdr": {
+      "type": "bool",
+      "name": "Output .gdr.json",
+      "description": "Write GDR (.gdr.json) files as a fallback format.",
+      "default": false
+    }
+  }
+}

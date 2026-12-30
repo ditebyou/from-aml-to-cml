@@ -1,0 +1,3 @@
+build*/
+*.geode
+tests/core_test_bin
