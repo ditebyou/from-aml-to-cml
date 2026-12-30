@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/ui/Notification.hpp>
 
 #include "ui/ConverterPopup.hpp"
 
@@ -7,12 +8,26 @@ using namespace geode::prelude;
 
 $on_mod(Loaded) {
     aml2cml::ensureDirs();
-    log::info("AML to CML loaded. Drop .aml files into: {}", aml2cml::inputDir().string());
+    auto result = aml2cml::autoConvertNewFiles();
+    if (result.converted > 0 || result.failed > 0) {
+        log::info("AML to CML: auto-convert on start — converted {}, failed {}",
+                  result.converted, result.failed);
+    } else {
+        log::info("AML to CML loaded. Drop .aml files into: {}", aml2cml::inputDir().string());
+    }
 }
 
 class $modify(AmlMenuLayer, MenuLayer) {
     void onEnter() {
         MenuLayer::onEnter();
+
+        if (auto notice = aml2cml::takeAutoloadNotice()) {
+            geode::Notification::create(
+                notice->text,
+                notice->hasFailure ? geode::NotificationIcon::Warning : geode::NotificationIcon::Success,
+                geode::NOTIFICATION_LONG_TIME)
+                ->show();
+        }
 
         if (this->getChildByID("aml2cml-menu"_spr)) return;
 

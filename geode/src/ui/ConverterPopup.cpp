@@ -61,12 +61,6 @@ bool writeBinary(std::filesystem::path const& path, std::vector<uint8_t> const& 
     return static_cast<bool>(out);
 }
 
-bool writeText(std::filesystem::path const& path, std::string const& data) {
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) return false;
-    out << data;
-    return static_cast<bool>(out);
-}
 
 void showAlert(std::string const& title, std::string const& text) {
     if (auto* alert = FLAlertLayer::create(title.c_str(), text.c_str(), "OK")) {
@@ -104,11 +98,6 @@ void ensureDirs() {
 }
 
 ConvertResult convertAmlFile(std::filesystem::path const& amlPath) {
-    bool wantCml = Mod::get()->getSettingValue<bool>("output-cml");
-    bool wantGdr = Mod::get()->getSettingValue<bool>("output-gdr");
-    if (!wantCml && !wantGdr) {
-        throw std::runtime_error("No output format enabled. Turn on .cml or .gdr.json in mod settings.");
-    }
 
     std::ifstream in(amlPath, std::ios::binary);
     if (!in) throw std::runtime_error("Cannot open file: " + amlPath.filename().string());
@@ -133,21 +122,76 @@ ConvertResult convertAmlFile(std::filesystem::path const& amlPath) {
         if (input.down) result.clicks++;
     }
 
-    if (wantCml) {
-        auto path = outputDir() / (stem + ".cml");
-        if (!writeBinary(path, buildCmlFile(prepared.inputs, macro.tps, stem, opts.author))) {
-            throw std::runtime_error("Cannot write: " + path.filename().string());
-        }
-        result.writtenFiles.push_back(path.filename().string());
+    auto outPath = outputDir() / (stem + ".cml");
+    if (!writeBinary(outPath, buildCmlFile(prepared.inputs, macro.tps, stem, opts.author))) {
+        throw std::runtime_error("Cannot write: " + outPath.filename().string());
     }
-    if (wantGdr) {
-        auto path = outputDir() / (stem + ".gdr.json");
-        if (!writeText(path, buildGdrJson(prepared.inputs, macro.tps, stem, opts.author))) {
-            throw std::runtime_error("Cannot write: " + path.filename().string());
+    result.writtenFiles.push_back(outPath.filename().string());
+    return result;
+}
+
+namespace {
+
+// Файл считается новым, если .cml нет или он старше .aml.
+bool needsConversion(std::filesystem::path const& amlPath) {
+    std::error_code ec;
+    auto outPath = outputDir() / (amlPath.stem().string() + ".cml");
+    if (!std::filesystem::exists(outPath, ec)) return true;
+    auto amlTime = std::filesystem::last_write_time(amlPath, ec);
+    if (ec) return true;
+    auto outTime = std::filesystem::last_write_time(outPath, ec);
+    if (ec) return true;
+    return outTime < amlTime;
+}
+
+std::optional<AutoloadNotice> g_pendingNotice;
+
+} // namespace
+
+AutoConvertResult autoConvertNewFiles() {
+    AutoConvertResult result;
+    ensureDirs();
+    if (!Mod::get()->getSettingValue<bool>("auto-convert")) return result;
+
+    for (auto const& path : scanAmlFiles()) {
+        if (!needsConversion(path)) continue;
+        try {
+            ConvertResult r = convertAmlFile(path);
+            result.converted++;
+            result.convertedNames.push_back(path.filename().string());
+            log::info("AML to CML: converted {} ({} TPS, {} clicks)",
+                      path.filename().string(), formatTps(r.tps), r.clicks);
+        } catch (std::exception& e) {
+            result.failed++;
+            log::warn("AML to CML: cannot convert {}: {}", path.filename().string(), e.what());
         }
-        result.writtenFiles.push_back(path.filename().string());
+    }
+
+    if (result.converted > 0 || result.failed > 0) {
+        std::string text = "AML to CML: converted " + std::to_string(result.converted) + " macro(s)";
+        if (!result.convertedNames.empty()) {
+            text += ": ";
+            size_t shown = std::min<size_t>(result.convertedNames.size(), 3);
+            for (size_t i = 0; i < shown; i++) {
+                if (i) text += ", ";
+                text += result.convertedNames[i];
+            }
+            if (result.convertedNames.size() > shown) {
+                text += " and " + std::to_string(result.convertedNames.size() - shown) + " more";
+            }
+        }
+        if (result.failed > 0) {
+            text += "; " + std::to_string(result.failed) + " failed (see log)";
+        }
+        g_pendingNotice = AutoloadNotice{text, result.failed > 0};
     }
     return result;
+}
+
+std::optional<AutoloadNotice> takeAutoloadNotice() {
+    auto notice = g_pendingNotice;
+    g_pendingNotice.reset();
+    return notice;
 }
 
 ConverterPopup* ConverterPopup::create() {
@@ -166,7 +210,7 @@ bool ConverterPopup::init() {
     this->setTitle("AML to CML");
 
     addLabel(m_mainLayer, "hint-label"_spr,
-             "Drop .aml files into this folder, then press Refresh:",
+             "Drop .aml files into this folder (auto-convert on start):",
              0.42f, {190, 196, 214}, {kCenterX, 196.f});
 
     std::string pathText = inputDir().string();
