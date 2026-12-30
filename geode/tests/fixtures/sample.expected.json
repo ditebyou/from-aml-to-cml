@@ -1,0 +1,72 @@
+{
+ "tps": 240,
+ "seed": 123456789,
+ "inputs": [
+  {
+   "frame": 0,
+   "button": 1,
+   "down": true,
+   "player2": false
+  },
+  {
+   "frame": 10,
+   "button": 1,
+   "down": false,
+   "player2": false
+  },
+  {
+   "frame": 11,
+   "button": 1,
+   "down": true,
+   "player2": false
+  },
+  {
+   "frame": 11,
+   "button": 1,
+   "down": false,
+   "player2": false
+  },
+  {
+   "frame": 25,
+   "button": 3,
+   "down": true,
+   "player2": false
+  },
+  {
+   "frame": 40,
+   "button": 3,
+   "down": false,
+   "player2": false
+  },
+  {
+   "frame": 41,
+   "button": 2,
+   "down": true,
+   "player2": true
+  },
+  {
+   "frame": 100,
+   "button": 2,
+   "down": false,
+   "player2": true
+  },
+  {
+   "frame": 999,
+   "button": 1,
+   "down": true,
+   "player2": true
+  },
+  {
+   "frame": 100000,
+   "button": 1,
+   "down": false,
+   "player2": true
+  },
+  {
+   "frame": 100001,
+   "button": 1,
+   "down": true,
+   "player2": false
+  }
+ ]
+}
